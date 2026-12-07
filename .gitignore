@@ -1,18 +1,61 @@
+# 本地设计文档、参考资料和论坛素材
+/docs/
+/files/
+
+# IDE 和编辑器的本地配置
+/.idea/
+/.vscode/
+*.swp
+*.swo
+
+# Python 字节码、测试和静态检查缓存
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.venv/
-datasets/*
-checkpoints/*
-runs/*
-!datasets/.gitkeep
-!checkpoints/.gitkeep
-runs/.gitkeep
-*.log
+.coverage
+.coverage.*
+htmlcov/
+
+# 虚拟环境、本地环境变量与打包产物
+/.venv/
+/venv/
+/.conda/
+.env
+.env.*
+!.env.example
+*.egg-info/
+/build/
+/dist/
+/.tox/
+/.nox/
+
+# 数据集、检查点和实验输出（保留目录占位文件）
+/datasets/*
+!/datasets/.gitkeep
+/checkpoints/*
+!/checkpoints/.gitkeep
+/runs/*
+!/runs/.gitkeep
+/logs/
+/outputs/
+/wandb/
+/tensorboard/
+
+# 模型权重和数值数据文件
 *.npz
 *.pt
 *.pth
 *.ckpt
-*.egg-info/
+*.safetensors
+
+# 仿真生成的日志与临时文件
+/platform/JSBSIM/check_cases/**/logged_data/
+*.log
+*.tmp
+
+# 操作系统生成的文件
+.DS_Store
+Thumbs.db
+Desktop.ini
