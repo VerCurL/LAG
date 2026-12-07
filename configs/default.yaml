@@ -19,6 +19,8 @@ head:
   top_k: 2
 
 execution:
+  # 仅供 smoke_local.py 的旧运动学/直连舵面契约测试使用。
+  # 连续四维 BSL 执行层训练使用 configs/training/execution/fixed_routes_ppo.yaml。
   provider: fixed_route
   trainable: false
   action_space: [3, 5, 3]

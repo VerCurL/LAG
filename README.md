@@ -52,7 +52,7 @@ $env:PYTHONPATH = "src"
 项目已经包含本地 JSBSim 数据目录：
 
 ~~~text
-third_party/jsbsim_data/
+platform/JSBSIM/
 ~~~
 
 默认配置使用这个目录。配置文件是 [configs/default.yaml](configs/default.yaml)。其中默认使用本地 JSBSim、F16 模型、60 Hz 仿真、5 Hz 执行层和 1 Hz 首脑层。
@@ -93,25 +93,27 @@ python scripts/smoke_local.py --steps 120 --backend jsbsim
 timestamp=2.000 aircraft=4 termination=None
 ~~~
 
-smoke_local.py 运行固定首脑 Provider、固定航迹执行 Provider 和本地仿真。当前 smoke 用于验证接口、时间推进和状态快照，训练入口会在后续阶段逐步接入。
+`smoke_local.py` 运行固定首脑 Provider、旧版固定执行 Provider 和本地仿真，只验证接口、时间推进和状态快照。它仍使用三个离散索引，与 `configs/default.yaml` 一起保留为兼容测试路径；四维连续执行训练使用下方独立入口。
 
 ## bsl_aggressive
 
 bsl_aggressive 位于：
 
 ~~~text
-src/laglayer3/control/adapters/bsl_aggressive/
+src/laglayer3/layers/control/adapters/bsl_aggressive/
 ~~~
 
 公开适配入口是：
 
 ~~~python
-from laglayer3.control import BslAggressiveAdapter
+from laglayer3.layers.control import BslAggressiveAdapter
 ~~~
 
 控制链使用冻结 Actor、40 维观测、GRU、名义控制、残差组合和 QP 投影，最终输出副翼、升降舵、方向舵和油门控制量。权重和必要的运行文件已经包含在项目中。
 
 ## 项目文档
+
+源码按 `algorithms/`、`layers/`、`env/`、`config/`、`domain/`、`trajectory/` 和 `runtime/` 组织。通用 PPO 实现在 `algorithms/ppo/`，各层专用模型与训练代码位于各自的 `layers/` 子包。完整目录和迁移关系见下方目录结构设计。
 
 架构和实现顺序见：
 
@@ -148,5 +150,20 @@ conda run -n jsbsim python scripts/training/train_execution_ppo.py --updates 100
 conda run -n jsbsim python scripts/evaluation/evaluate_execution.py runs/execution/first_run/execution.pt
 ~~~
 
-训练环境固定使用 JSBSim 60 Hz、bsl_aggressive 5 Hz、MultiDiscrete([3,5,3]) 执行动作和配置中的六项奖励权重。训练前必须存在与航迹规格匹配的 datasets/execution/routes/basic_tracking.json。
+训练使用 [fixed_routes_ppo.yaml](configs/training/execution/fixed_routes_ppo.yaml)：固定航迹任务、连续 PPO 执行模型、冻结的 `bsl_aggressive`，以及 JSBSim。每 0.2 秒计算一次四维飞行参考并调用飞控，保持舵面控制量推进 12 个 60 Hz 仿真积分步。训练前必须存在与航迹规格匹配的 `datasets/execution/routes/basic_tracking.json`。
+
+执行模型的四维归一化动作转换为以下 `FlightReference`，四个量都参与学习：
+
+| 字段 | 飞控接收的物理量 | 默认计算范围 |
+|---|---|---|
+| `height_m` | 海拔高度，m | 当前高度 ±500 m |
+| `heading_rad` | 期望水平飞行方向，rad | 当前机头航向 ±90°，转换后归一化到 `[0, 2π)` |
+| `ground_speed_mps` | NED 三维地速模长，m/s | 当前地速 ±80 m/s |
+| `gamma_ref_rad` | 航迹倾角，rad，正爬升、负下降 | 独立学习的绝对参考，±45° |
+
+范围由配置的 `action.height_delta_m`、`heading_delta_deg`、`ground_speed_delta_mps`、`gamma_limit_deg` 控制。低速时对称收窄速度调整幅度，保证目标地速严格为正；不裁剪采样动作。`gamma_ref_rad` 不再固定为 0，也不由目标高度直接推导。观测与检查点已升至 v2，旧版三离散动作检查点不能直接加载，动作范围不一致的检查点也会被拒绝。
+
+连续参考路径关闭旧离散加速档的固定 0.9 油门覆盖，使用 BSL 的连续速度反馈计算油门。
+
+这条四维链路用于 `train_execution_ppo.py`、`evaluate_execution.py` 和 `smoke_execution_bsl.py`。完整 `LayeredRuntime` 的连续参考迁移尚未包含在本次单机训练实现中。接口与短程训练检查不代表航迹跟踪已经收敛；跟踪能力须通过正式训练和逐航迹评估确认。细节见 [执行层设计](docs/execution_layer.md)。
 

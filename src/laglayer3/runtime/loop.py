@@ -8,9 +8,9 @@
 from typing import Dict, Mapping
 
 from laglayer3.domain.models import LocalObservation, TeamObservation
-from laglayer3.policies.fixed_execution import FixedRouteExecutionProvider
-from laglayer3.policies.fixed_head import FixedRouteHeadProvider
-from laglayer3.simulation.interface import SimulationAdapter
+from laglayer3.layers.execution.providers.fixed import FixedRouteExecutionProvider
+from laglayer3.layers.head.providers.fixed import FixedRouteHeadProvider
+from laglayer3.env.interface import SimulationAdapter
 
 
 class LayeredRuntime:

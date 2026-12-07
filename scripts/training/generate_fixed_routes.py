@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from laglayer3.config import load_yaml_config
-from laglayer3.planning.route_library import build_route_cache
+from laglayer3.trajectory.route_library import build_route_cache
 
 
 def main():

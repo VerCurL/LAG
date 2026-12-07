@@ -12,8 +12,8 @@ sys.path.insert(0, str(ROOT / "src"))
 import torch
 
 from laglayer3.config import load_yaml_config
-from laglayer3.learning.execution.env import make_execution_env
-from laglayer3.learning.execution.ppo_trainer import ExecutionPPO
+from laglayer3.layers.execution.training.environment import make_execution_env
+from laglayer3.layers.execution.training.trainer import ExecutionPPO
 
 
 def main():

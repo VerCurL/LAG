@@ -12,9 +12,9 @@ sys.path.insert(0, str(ROOT / "src"))
 import torch
 
 from laglayer3.config import load_yaml_config
-from laglayer3.learning.execution.env import make_execution_env
-from laglayer3.learning.execution.ppo_trainer import evaluate_action, load_execution_model
-from laglayer3.learning.execution.tracking import ERROR_KEYS
+from laglayer3.layers.execution.training.environment import make_execution_env
+from laglayer3.layers.execution.training.trainer import evaluate_action, load_execution_model
+from laglayer3.layers.execution.training.reward import ERROR_KEYS
 
 
 def main():

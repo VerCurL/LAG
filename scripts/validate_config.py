@@ -15,7 +15,7 @@ def main() -> None:
     parser.add_argument("config", help="待校验的 YAML 配置路径")
     args = parser.parse_args()
     config = load_yaml_config(args.config)
-    required = {"runtime", "route", "head", "execution", "flight_control", "simulation", "training"}
+    required = {"runtime", "route", "head", "execution", "control", "simulation", "training"}
     missing = required.difference(config)
     if missing:
         # 缺少顶层区段时直接失败，避免运行过程中才暴露配置错误。

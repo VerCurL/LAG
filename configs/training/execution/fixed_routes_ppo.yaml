@@ -1,5 +1,12 @@
 
-schema_version: laglayer3.execution_training.v1
+schema_version: laglayer3.execution_training.v2
+
+# 模型输出四维 [-1,1] 连续动作；在当前状态处解码成绝对物理参考量。
+action:
+  height_delta_m: 500.0
+  heading_delta_deg: 90.0
+  ground_speed_delta_mps: 80.0
+  gamma_limit_deg: 45.0
 
 route:
   spec: configs/routes/basic_tracking.yaml
@@ -9,7 +16,8 @@ route:
 
 reward:
   weights: {position: 0.35, heading: 0.20, altitude: 0.15, speed: 0.15, energy: 0.10, action_change: 0.05}
-  scales: {position: 500, heading: 45, altitude: 200, speed: 50, energy: 10000, action_change: 8}
+  # 动作变化改为四个物理参考量按各自幅度归一化后的平均绝对变化。
+  scales: {position: 500, heading: 45, altitude: 200, speed: 50, energy: 10000, action_change: 1}
   completion_tolerance: {position_error_m: 150, heading_error_deg: 15, altitude_error_m: 60, speed_error_mps: 20}
   terminal_bonus: 1.0
 

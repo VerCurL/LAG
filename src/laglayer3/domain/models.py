@@ -1,6 +1,8 @@
 """运行时、适配器、策略和训练模块共享的领域数据对象。"""
 
 from dataclasses import dataclass, field
+import math
+from numbers import Real
 from typing import Any, Mapping, Optional, Tuple
 
 
@@ -46,8 +48,38 @@ class RoutePrediction:
 
 
 @dataclass(frozen=True)
+class FlightReference:
+    """执行层给飞控的四维物理参考量；方向采用世界坐标系。
+
+    高度为海拔米，速度为地面 NED 速度向量的模长，倾角向上为正。
+    四个字段都必须显式给出；动作范围由执行策略配置，接口只校验物理有效性。
+    """
+
+    height_m: float
+    heading_rad: float
+    ground_speed_mps: float
+    gamma_ref_rad: float
+
+    def __post_init__(self) -> None:
+        for name in ("height_m", "heading_rad", "ground_speed_mps", "gamma_ref_rad"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
+                raise ValueError("finite real flight reference required: {}".format(name))
+            object.__setattr__(self, name, float(value))
+        if self.ground_speed_mps <= 0.0:
+            raise ValueError("ground_speed_mps must be positive")
+        if abs(self.gamma_ref_rad) >= math.pi / 2:
+            raise ValueError("gamma_ref_rad must be strictly between -pi/2 and pi/2")
+        object.__setattr__(self, "heading_rad", self.heading_rad % (2 * math.pi))
+
+    def as_tuple(self) -> Tuple[float, float, float, float]:
+        """按高度、方向、地速、航迹倾角的顺序提供参考量。"""
+        return (self.height_m, self.heading_rad, self.ground_speed_mps, self.gamma_ref_rad)
+
+
+@dataclass(frozen=True)
 class ExecutionAction:
-    """表示执行层输出的高度、航向和速度离散调整。"""
+    """旧版三维离散动作，仅保留用于已有规则和运行时兼容。"""
     altitude: int
     heading: int
     speed: int

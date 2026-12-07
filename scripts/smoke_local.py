@@ -11,10 +11,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from laglayer3.domain.models import AircraftState, ScenarioInitialization, TeamObservation
-from laglayer3.policies.fixed_execution import FixedRouteExecutionProvider
-from laglayer3.policies.fixed_head import FixedRouteHeadProvider
+from laglayer3.layers.execution.providers.fixed import FixedRouteExecutionProvider
+from laglayer3.layers.head.providers.fixed import FixedRouteHeadProvider
 from laglayer3.runtime.loop import LayeredRuntime
-from laglayer3.simulation.local_jsbsim import LocalJSBSimAdapter
+from laglayer3.env.local_jsbsim import LocalJSBSimAdapter
 
 
 def build_initialization(count: int = 4) -> ScenarioInitialization:
@@ -51,7 +51,7 @@ def main() -> None:
         step_seconds=1.0 / 60.0,
         time_limit_seconds=20.0,
         backend=args.backend,
-        data_root="third_party/jsbsim_data" if args.backend == "jsbsim" else None,
+        data_root="platform/JSBSIM" if args.backend == "jsbsim" else None,
     )
     runtime = LayeredRuntime(
         simulation=simulation,

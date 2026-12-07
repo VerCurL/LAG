@@ -9,10 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 import math
+import json
 import torch
 
 from laglayer3.config import load_yaml_config
-from laglayer3.learning.execution.env import make_execution_env
+from laglayer3.layers.execution.training.environment import make_execution_env
 
 
 def main():
@@ -23,8 +24,15 @@ def main():
     env = make_execution_env(load_yaml_config(args.config), ROOT, seed=0)
     for route in ("straight", "turn_left"):
         env.reset(route)
-        for _ in range(2):
-            _, reward, _, _, info = env.step([1, 2, 1])
+        for action in ([0.2, 0.15, 0.1, 0.25], [-0.1, -0.1, -0.1, -0.2]):
+            _, reward, _, _, info = env.step(action)
+            delivered = env.simulation.control_adapter.controller.aircraft[
+                env.aircraft.aircraft_id
+            ].controller._reference
+            for field, value in info["flight_reference"].items():
+                assert delivered[field] == value, (field, delivered[field], value)
+            print(json.dumps(dict(route=route, elapsed_seconds=env.elapsed,
+                                  flight_reference=info["flight_reference"]), allow_nan=False))
         snapshot = env.simulation.snapshot()
         controller = env.simulation.control_adapter.controller
         assert controller.control_steps[env.aircraft.aircraft_id] == 2
